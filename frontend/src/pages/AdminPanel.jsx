@@ -7,9 +7,14 @@ import {
   CheckCircle2,
   ClipboardList,
   Filter,
+  IndianRupee,
   Loader2,
+  Lock,
+  Mail,
+  Phone,
   ShieldCheck,
   Stethoscope,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -44,6 +49,16 @@ function AdminPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+
+  // Admin doctor onboarding form state
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [docName, setDocName] = useState('');
+  const [docEmail, setDocEmail] = useState('');
+  const [docPhone, setDocPhone] = useState('');
+  const [docPassword, setDocPassword] = useState('');
+  const [docSpec, setDocSpec] = useState('');
+  const [docFee, setDocFee] = useState('500');
+  const [creatingDoctor, setCreatingDoctor] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -126,6 +141,61 @@ function AdminPanel() {
     }
   };
 
+  const handleCreateDoctor = async (e) => {
+    e.preventDefault();
+    setFeedback('');
+    setError('');
+    setCreatingDoctor(true);
+
+    try {
+      const res = await fetch(`${API_URL}/api/v1/doctors`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: docName,
+          email: docEmail,
+          phone: docPhone,
+          password: docPassword,
+          specialization: docSpec,
+          consultationFee: Number(docFee),
+        }),
+      });
+
+      if (res.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message || 'Failed to register new doctor.');
+        return;
+      }
+
+      setDoctors((prev) =>
+        [...prev, data.doctor].sort((a, b) => a.name.localeCompare(b.name))
+      );
+      setFeedback(
+        `${data.doctor.name} onboarded! They can now log in using ${data.user.email}.`
+      );
+      setDocName('');
+      setDocEmail('');
+      setDocPhone('');
+      setDocPassword('');
+      setDocSpec('');
+      setDocFee('500');
+      setShowAddForm(false);
+    } catch {
+      setError('Network error while creating doctor account.');
+    } finally {
+      setCreatingDoctor(false);
+    }
+  };
+
   const filteredAppointments = appointments.filter(
     (appt) => doctorFilter === 'All' || appt.doctorId?._id === doctorFilter
   );
@@ -146,9 +216,19 @@ function AdminPanel() {
           </span>
           <h1>Admin Control Center</h1>
           <p className="page-hero-sub">
-            Oversee all clinic appointments across specialists and manage availability for every
-            doctor in the clinic.
+            Oversee all clinic appointments, manage doctor availability, and onboard new
+            specialists with linked doctor accounts.
           </p>
+        </div>
+        <div className="hero-actions">
+          <button
+            type="button"
+            className="btn btn-hero"
+            onClick={() => setShowAddForm((prev) => !prev)}
+          >
+            <UserPlus size={16} />
+            {showAddForm ? 'Close Form' : 'Onboard New Doctor'}
+          </button>
         </div>
       </section>
 
@@ -208,6 +288,138 @@ function AdminPanel() {
           <AlertCircle size={18} />
           <span>{error}</span>
         </div>
+      )}
+
+      {showAddForm && (
+        <section className="panel" style={{ marginBottom: '1.5rem' }}>
+          <div className="panel-header">
+            <h2 className="panel-title">
+              <UserPlus size={19} />
+              Onboard New Clinic Doctor
+            </h2>
+          </div>
+
+          <form onSubmit={handleCreateDoctor} className="form-stack">
+            <div className="form-row-2">
+              <div className="form-group">
+                <label htmlFor="docName">Doctor Name</label>
+                <div className="input-wrap">
+                  <Stethoscope size={16} className="input-icon" />
+                  <input
+                    id="docName"
+                    type="text"
+                    value={docName}
+                    onChange={(e) => setDocName(e.target.value)}
+                    placeholder="Dr. Neha Verma"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="docSpec">Specialization</label>
+                <input
+                  id="docSpec"
+                  type="text"
+                  value={docSpec}
+                  onChange={(e) => setDocSpec(e.target.value)}
+                  placeholder="Orthopedic"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="form-row-2">
+              <div className="form-group">
+                <label htmlFor="docEmail">Doctor Login Email</label>
+                <div className="input-wrap">
+                  <Mail size={16} className="input-icon" />
+                  <input
+                    id="docEmail"
+                    type="email"
+                    value={docEmail}
+                    onChange={(e) => setDocEmail(e.target.value)}
+                    placeholder="neha@medislot.local"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="docPhone">Phone (10 digits)</label>
+                <div className="input-wrap">
+                  <Phone size={16} className="input-icon" />
+                  <input
+                    id="docPhone"
+                    type="tel"
+                    pattern="\d{10}"
+                    value={docPhone}
+                    onChange={(e) => setDocPhone(e.target.value)}
+                    placeholder="9876543219"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="form-row-2">
+              <div className="form-group">
+                <label htmlFor="docPassword">Initial Password</label>
+                <div className="input-wrap">
+                  <Lock size={16} className="input-icon" />
+                  <input
+                    id="docPassword"
+                    type="password"
+                    minLength={6}
+                    value={docPassword}
+                    onChange={(e) => setDocPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="docFee">Consultation Fee (₹100 – ₹5000)</label>
+                <div className="input-wrap">
+                  <IndianRupee size={16} className="input-icon" />
+                  <input
+                    id="docFee"
+                    type="number"
+                    min={100}
+                    max={5000}
+                    value={docFee}
+                    onChange={(e) => setDocFee(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setShowAddForm(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={creatingDoctor}>
+                {creatingDoctor ? (
+                  <>
+                    <Loader2 size={16} className="spin-icon" />
+                    Creating Doctor...
+                  </>
+                ) : (
+                  <>
+                    <UserPlus size={16} />
+                    Create Doctor Account
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </section>
       )}
 
       {loading ? (

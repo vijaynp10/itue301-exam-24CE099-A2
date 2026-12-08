@@ -147,6 +147,7 @@ npm run dev
 | `POST` | `/api/v1/auth/register` | Public | Register a new patient (`bcrypt` hash, `role` forced to `patient`) |
 | `POST` | `/api/v1/auth/login` | Public | Verify credentials and issue 1-hour JWT (`{ id, role }`) |
 | `GET` | `/api/v1/doctors` | Public | List doctors with fees (`node-cache`, 60s TTL, `X-Cache: MISS/HIT`) |
+| `POST` | `/api/v1/doctors` | Admin only | Onboard a new doctor (`User` with `role: 'doctor'` + linked `Doctor` profile + cache invalidation) |
 | `PATCH` | `/api/v1/doctors/:id` | Doctor (own) / Admin | Toggle `isAvailable` and invalidate `doctors:all` cache |
 | `POST` | `/api/v1/appointments` | Patient only | Validate input, prevent slot clash, compute fee, save, emit event |
 | `GET` | `/api/v1/appointments/my` | Patient only | List logged-in patient's appointments sorted newest first |
@@ -169,7 +170,7 @@ Our API models domain entities as distinct resource URIs (`/api/v1/doctors`, `/a
 | Build Stage | Main JS Bundle (`index-*.js`) | Lazy Chunk (`DoctorPanel-*.js`) |
 | :--- | :--- | :--- |
 | Before `React.lazy` (initial eager import) | `202.17 kB` (`gzip: 65.02 kB`) | N/A |
-| After `React.lazy` + `Suspense` (final UI) | `216.11 kB` (`gzip: 69.92 kB`) | `7.36 kB` (`gzip: 2.47 kB`) *(+ `AdminPanel` `6.43 kB`)* |
+| After `React.lazy` + `Suspense` (final UI) | `216.14 kB` (`gzip: 69.94 kB`) | `7.36 kB` (`gzip: 2.47 kB`) *(+ `AdminPanel` `10.35 kB`)* |
 
 **How to verify in Browser DevTools (Slow 3G):**
 1. Open Chrome DevTools → **Network** tab and set throttling to **Slow 3G**.
