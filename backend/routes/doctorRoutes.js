@@ -9,6 +9,6 @@ const authorize = require('../middleware/authorize');
 const router = express.Router();
 
 router.get('/', getDoctors);
-router.patch('/:id', authGuard, authorize('doctor'), toggleDoctorAvailability);
+router.patch('/:id', authGuard, authorize('doctor', 'admin'), toggleDoctorAvailability);
 
 module.exports = router;

@@ -1,5 +1,6 @@
 const NodeCache = require('node-cache');
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 
 // Shared in-memory cache with 60-second TTL for GET /api/v1/doctors
 const doctorCache = new NodeCache({ stdTTL: 60 });
@@ -37,7 +38,8 @@ const getDoctors = async (req, res, next) => {
 
 /**
  * PATCH /api/v1/doctors/:id
- * Doctor only: Toggles (or sets) doctor availability and invalidates the doctors cache.
+ * Doctor (own profile only) or Admin (any doctor):
+ * Toggles (or sets) doctor availability and invalidates the doctors cache.
  */
 const toggleDoctorAvailability = async (req, res, next) => {
   try {
@@ -49,6 +51,29 @@ const toggleDoctorAvailability = async (req, res, next) => {
         success: false,
         message: 'Doctor not found.',
       });
+    }
+
+    // Doctors can only toggle their own availability; admins can toggle any doctor
+    if (req.user.role === 'doctor') {
+      let isOwnProfile =
+        doctor.userId && doctor.userId.toString() === req.user.id;
+
+      if (!isOwnProfile && !doctor.userId) {
+        const loggedUser = await User.findById(req.user.id).lean();
+        if (
+          loggedUser &&
+          loggedUser.name.trim().toLowerCase() === doctor.name.trim().toLowerCase()
+        ) {
+          isOwnProfile = true;
+        }
+      }
+
+      if (!isOwnProfile) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden: you can only update your own availability.',
+        });
+      }
     }
 
     if (typeof req.body?.isAvailable === 'boolean') {
@@ -64,7 +89,7 @@ const toggleDoctorAvailability = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: `Doctor availability updated to ${doctor.isAvailable ? 'available' : 'unavailable'}.`,
+      message: `${doctor.name} is now ${doctor.isAvailable ? 'available' : 'unavailable'}.`,
       doctor,
     });
   } catch (err) {

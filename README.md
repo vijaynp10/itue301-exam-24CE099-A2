@@ -41,6 +41,7 @@ itue301-exam-24CE099-A2/
 │   │   │   ├── NavBar.jsx
 │   │   │   └── ProtectedRoute.jsx
 │   │   ├── pages/
+│   │   │   ├── AdminPanel.jsx
 │   │   │   ├── LoginPage.jsx
 │   │   │   ├── BookAppointmentPage.jsx
 │   │   │   ├── MyAppointmentsPage.jsx
@@ -127,9 +128,14 @@ npm run dev
 ```
 
 ### Seeded Test Accounts
-- **Doctor Account (created in MongoDB via seed script with `role: 'doctor'`):**
-  - Email: `doctor@medislot.local`
-  - Password: `Doctor@123`
+- **Admin Account (`role: 'admin'` — manages all doctors & views all clinic appointments at `/admin`):**
+  - Email: `admin@medislot.local`
+  - Password: `Admin@123`
+- **Doctor Accounts (`role: 'doctor'` — each doctor manages only their own availability & patients at `/doctor`):**
+  - `doctor@medislot.local` / `Doctor@123` (`Dr. Aarav Mehta` — General Physician)
+  - `priya@medislot.local` / `Doctor@123` (`Dr. Priya Sharma` — Dermatologist)
+  - `rohan@medislot.local` / `Doctor@123` (`Dr. Rohan Patel` — Cardiologist)
+  - `kavita@medislot.local` / `Doctor@123` (`Dr. Kavita Nair` — Pediatrician)
 - **Patient Account:** Register directly from the Login/Register page (`POST /api/v1/auth/register` always assigns `role: 'patient'`).
 
 ---
@@ -141,13 +147,13 @@ npm run dev
 | `POST` | `/api/v1/auth/register` | Public | Register a new patient (`bcrypt` hash, `role` forced to `patient`) |
 | `POST` | `/api/v1/auth/login` | Public | Verify credentials and issue 1-hour JWT (`{ id, role }`) |
 | `GET` | `/api/v1/doctors` | Public | List doctors with fees (`node-cache`, 60s TTL, `X-Cache: MISS/HIT`) |
-| `PATCH` | `/api/v1/doctors/:id` | Doctor only | Toggle `isAvailable` and invalidate `doctors:all` cache |
+| `PATCH` | `/api/v1/doctors/:id` | Doctor (own) / Admin | Toggle `isAvailable` and invalidate `doctors:all` cache |
 | `POST` | `/api/v1/appointments` | Patient only | Validate input, prevent slot clash, compute fee, save, emit event |
 | `GET` | `/api/v1/appointments/my` | Patient only | List logged-in patient's appointments sorted newest first |
 | `PATCH` | `/api/v1/appointments/:id/cancel` | Owner only | Cancel own `booked` appointment (`403` if not owner) |
-| `PATCH` | `/api/v1/appointments/:id/status` | Doctor only | Move forward only: `booked → checked-in → in-consultation → completed` |
+| `PATCH` | `/api/v1/appointments/:id/status` | Doctor (own patients) | Move appointment forward: `booked → checked-in → in-consultation → completed` |
 
-*(Additional doctor-only read endpoint `GET /api/v1/appointments` is also exposed for the Doctor Panel appointment queue.)*
+*(Additional read endpoint `GET /api/v1/appointments` is exposed for Doctor Panel [own patients] and Admin Panel [all clinic appointments].)*
 
 ---
 
@@ -162,8 +168,8 @@ Our API models domain entities as distinct resource URIs (`/api/v1/doctors`, `/a
 
 | Build Stage | Main JS Bundle (`index-*.js`) | Lazy Chunk (`DoctorPanel-*.js`) |
 | :--- | :--- | :--- |
-| Before `React.lazy` (eager import) | `202.17 kB` (`gzip: 65.02 kB`) | N/A |
-| After `React.lazy` + `Suspense` | `199.52 kB` (`gzip: 64.89 kB`) | `4.07 kB` (`gzip: 1.56 kB`) |
+| Before `React.lazy` (initial eager import) | `202.17 kB` (`gzip: 65.02 kB`) | N/A |
+| After `React.lazy` + `Suspense` (final UI) | `216.11 kB` (`gzip: 69.92 kB`) | `7.36 kB` (`gzip: 2.47 kB`) *(+ `AdminPanel` `6.43 kB`)* |
 
 **How to verify in Browser DevTools (Slow 3G):**
 1. Open Chrome DevTools → **Network** tab and set throttling to **Slow 3G**.

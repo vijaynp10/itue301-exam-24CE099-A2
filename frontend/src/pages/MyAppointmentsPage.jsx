@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  CalendarCheck,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  Filter,
+  Loader2,
+  Video,
+} from 'lucide-react';
 import AppointmentCard from '../components/AppointmentCard';
 import { useAuth } from '../context/AuthContext';
 
@@ -106,19 +116,80 @@ function MyAppointmentsPage() {
       (visitTypeFilter === 'All' || appt.visitType === visitTypeFilter)
   );
 
+  const upcomingCount = appointments.filter((a) => a.status === 'booked').length;
+  const videoCount = appointments.filter((a) => a.visitType === 'video').length;
+  const completedCount = appointments.filter((a) => a.status === 'completed').length;
+
   return (
     <div>
-      <div className="page-header">
-        <h1>My Appointments</h1>
-        <p className="page-subtitle">
-          Track your upcoming and past clinic appointments, filter by status or visit type, and
-          cancel booked slots.
-        </p>
+      <section className="page-hero">
+        <div>
+          <span className="page-hero-kicker">
+            <CalendarCheck size={14} />
+            Patient Dashboard
+          </span>
+          <h1>My Appointments</h1>
+          <p className="page-hero-sub">
+            View your scheduled visits, filter instantly by status or consultation mode, and
+            cancel upcoming booked slots.
+          </p>
+        </div>
+        <div className="hero-actions">
+          <Link to="/book" className="btn btn-hero">
+            <CalendarPlus size={16} />
+            Book New Slot
+          </Link>
+        </div>
+      </section>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-navy">
+            <CalendarCheck size={20} />
+          </span>
+          <div>
+            <div className="stat-value">{appointments.length}</div>
+            <div className="stat-label">Total Bookings</div>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-teal">
+            <Clock size={20} />
+          </span>
+          <div>
+            <div className="stat-value">{upcomingCount}</div>
+            <div className="stat-label">Upcoming Booked</div>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-amber">
+            <Video size={20} />
+          </span>
+          <div>
+            <div className="stat-value">{videoCount}</div>
+            <div className="stat-label">Video Visits</div>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <span className="stat-icon stat-icon-green">
+            <CheckCircle2 size={20} />
+          </span>
+          <div>
+            <div className="stat-value">{completedCount}</div>
+            <div className="stat-label">Completed Visits</div>
+          </div>
+        </div>
       </div>
 
       <div className="filters-bar">
         <div className="form-group">
-          <label htmlFor="statusFilter">Filter by Status</label>
+          <label htmlFor="statusFilter">
+            <Filter size={14} />
+            Filter by Status
+          </label>
           <select
             id="statusFilter"
             value={statusFilter}
@@ -134,7 +205,10 @@ function MyAppointmentsPage() {
         </div>
 
         <div className="form-group">
-          <label htmlFor="visitTypeFilter">Filter by Visit Type</label>
+          <label htmlFor="visitTypeFilter">
+            <Video size={14} />
+            Filter by Visit Type
+          </label>
           <select
             id="visitTypeFilter"
             value={visitTypeFilter}
@@ -145,20 +219,63 @@ function MyAppointmentsPage() {
             <option value="video">video</option>
           </select>
         </div>
+
+        <div className="filter-count">
+          Showing {filteredAppointments.length} of {appointments.length}
+        </div>
       </div>
 
-      {actionMessage && <div className="alert alert-success">{actionMessage}</div>}
-      {error && <div className="alert alert-error">{error}</div>}
+      {actionMessage && (
+        <div className="alert alert-success">
+          <CheckCircle2 size={18} />
+          <span>{actionMessage}</span>
+        </div>
+      )}
+
+      {error && (
+        <div className="alert alert-error">
+          <AlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      )}
 
       {loading ? (
-        <div className="loading-box">Loading your appointments…</div>
+        <div className="loading-box">
+          <Loader2 size={28} className="spin-icon" />
+          <span>Loading your appointments…</span>
+        </div>
       ) : filteredAppointments.length === 0 ? (
-        <div className="panel">
-          <p className="page-subtitle">
+        <div className="empty-state">
+          <span className="empty-icon">
+            <CalendarCheck size={24} />
+          </span>
+          <h3>
             {appointments.length === 0
-              ? 'You have no appointments yet. Visit Book Appointment to schedule one.'
-              : 'No appointments match the selected filters.'}
+              ? 'No appointments booked yet'
+              : 'No matching appointments'}
+          </h3>
+          <p>
+            {appointments.length === 0
+              ? 'Schedule your first consultation with one of our clinic specialists.'
+              : 'Try resetting your status or visit-type filters to view all bookings.'}
           </p>
+          {appointments.length === 0 ? (
+            <Link to="/book" className="btn btn-primary btn-sm">
+              <CalendarPlus size={15} />
+              Book Appointment
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                setStatusFilter('All');
+                setVisitTypeFilter('All');
+              }}
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="cards-grid">

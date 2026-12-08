@@ -14,7 +14,7 @@ const router = express.Router();
 
 router.post('/', authGuard, authorize('patient'), validateAppointment, bookAppointment);
 router.get('/my', authGuard, authorize('patient'), getMyAppointments);
-router.get('/', authGuard, authorize('doctor'), getAllAppointments);
+router.get('/', authGuard, authorize('doctor', 'admin'), getAllAppointments);
 router.patch('/:id/cancel', authGuard, cancelAppointment);
 router.patch('/:id/status', authGuard, authorize('doctor'), updateAppointmentStatus);
 

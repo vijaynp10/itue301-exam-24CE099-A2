@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 const Appointment = require('../models/Appointment');
 const appointmentEvents = require('../events/appointmentEvents');
 
@@ -16,6 +17,20 @@ const NEXT_STATUS = {
 const generateAppointmentNo = () => {
   const randomDigits = crypto.randomInt(1000, 9999);
   return `MS-${Date.now()}-${randomDigits}`;
+};
+
+/**
+ * Resolves the Doctor document associated with a logged-in doctor user.
+ */
+const findDoctorProfileForUser = async (userId) => {
+  let doctorProfile = await Doctor.findOne({ userId });
+  if (!doctorProfile) {
+    const user = await User.findById(userId).lean();
+    if (user) {
+      doctorProfile = await Doctor.findOne({ name: user.name });
+    }
+  }
+  return doctorProfile;
 };
 
 /**
@@ -107,11 +122,24 @@ const getMyAppointments = async (req, res, next) => {
 
 /**
  * GET /api/v1/appointments
- * Doctor only: Lists clinic appointments so DoctorPanel can inspect and advance statuses.
+ * Doctor (own patients only) or Admin (all clinic appointments).
  */
 const getAllAppointments = async (req, res, next) => {
   try {
-    const appointments = await Appointment.find()
+    const query = {};
+
+    if (req.user.role === 'doctor') {
+      const doctorProfile = await findDoctorProfileForUser(req.user.id);
+      if (!doctorProfile) {
+        return res.status(200).json({
+          success: true,
+          appointments: [],
+        });
+      }
+      query.doctorId = doctorProfile._id;
+    }
+
+    const appointments = await Appointment.find(query)
       .populate('doctorId', 'name specialization')
       .populate('patientId', 'name email phone')
       .sort({ date: -1, timeSlot: 1 });
@@ -170,7 +198,8 @@ const cancelAppointment = async (req, res, next) => {
 
 /**
  * PATCH /api/v1/appointments/:id/status
- * Doctor only: Moves an appointment strictly forward (booked -> checked-in -> in-consultation -> completed).
+ * Doctor only (own appointments only):
+ * Moves an appointment strictly forward (booked -> checked-in -> in-consultation -> completed).
  */
 const updateAppointmentStatus = async (req, res, next) => {
   try {
@@ -180,6 +209,17 @@ const updateAppointmentStatus = async (req, res, next) => {
       return res.status(404).json({
         success: false,
         message: 'Appointment not found.',
+      });
+    }
+
+    const doctorProfile = await findDoctorProfileForUser(req.user.id);
+    if (
+      !doctorProfile ||
+      appointment.doctorId.toString() !== doctorProfile._id.toString()
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: you can only consult your own assigned patients.',
       });
     }
 

@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  Building2,
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  IndianRupee,
+  Loader2,
+  Stethoscope,
+  Video,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -21,6 +33,16 @@ function getTodayInputDate() {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function getInitials(name) {
+  return (name || 'DR')
+    .replace(/^Dr\.\s*/i, '')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 }
 
 function BookAppointmentPage() {
@@ -80,7 +102,7 @@ function BookAppointmentPage() {
     };
   }, []);
 
-  // Derived directly during render (not stored in separate state)
+  // Derived directly during render (never stored in separate state)
   const selectedDoctor = doctors.find((doc) => doc._id === doctorId);
   const payableFee = selectedDoctor
     ? visitType === 'video'
@@ -132,31 +154,68 @@ function BookAppointmentPage() {
 
   return (
     <div>
-      <div className="page-header">
-        <h1>Book Clinic Appointment</h1>
-        <p className="page-subtitle">
-          Select a doctor, morning slot, and visit type (video visits receive a 20% discount).
-        </p>
-      </div>
+      <section className="page-hero">
+        <div>
+          <span className="page-hero-kicker">
+            <CalendarPlus size={14} />
+            New Consultation
+          </span>
+          <h1>Book Clinic Appointment</h1>
+          <p className="page-hero-sub">
+            Choose an available specialist, morning slot, and consultation mode. Video
+            appointments automatically include a 20% fee discount.
+          </p>
+        </div>
+        <div className="hero-actions">
+          <Link to="/my-appointments" className="btn btn-hero">
+            View My Appointments
+          </Link>
+        </div>
+      </section>
 
       <div className="two-col-grid">
         <section className="panel">
-          {submitError && <div className="alert alert-error">{submitError}</div>}
+          <div className="panel-header">
+            <h2 className="panel-title">
+              <Stethoscope size={19} />
+              Appointment Details
+            </h2>
+          </div>
+
+          {submitError && (
+            <div className="alert alert-error">
+              <AlertCircle size={18} />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           {bookedAppointmentNo && (
             <div className="alert alert-success">
-              Appointment booked successfully! Your appointment number is{' '}
-              <strong>{bookedAppointmentNo}</strong>.
+              <CheckCircle2 size={18} />
+              <span>
+                Appointment confirmed! Your booking reference is{' '}
+                <strong>{bookedAppointmentNo}</strong>.
+              </span>
             </div>
           )}
 
           {doctorsLoading ? (
-            <div className="loading-box">Loading doctors…</div>
+            <div className="loading-box">
+              <Loader2 size={26} className="spin-icon" />
+              <span>Loading clinic doctors…</span>
+            </div>
           ) : doctorsError ? (
-            <div className="alert alert-error">{doctorsError}</div>
+            <div className="alert alert-error">
+              <AlertCircle size={18} />
+              <span>{doctorsError}</span>
+            </div>
           ) : (
             <form onSubmit={handleSubmit} className="form-stack">
               <div className="form-group">
-                <label htmlFor="doctor">Doctor</label>
+                <label htmlFor="doctor">
+                  <Stethoscope size={14} />
+                  Select Doctor
+                </label>
                 <select
                   id="doctor"
                   value={doctorId}
@@ -172,38 +231,48 @@ function BookAppointmentPage() {
                 </select>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="date">Appointment Date</label>
-                <input
-                  id="date"
-                  type="date"
-                  min={getTodayInputDate()}
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                />
-              </div>
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label htmlFor="date">
+                    <Calendar size={14} />
+                    Appointment Date
+                  </label>
+                  <input
+                    id="date"
+                    type="date"
+                    min={getTodayInputDate()}
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    required
+                  />
+                </div>
 
-              <div className="form-group">
-                <label htmlFor="timeSlot">Time Slot</label>
-                <select
-                  id="timeSlot"
-                  value={timeSlot}
-                  onChange={(e) => setTimeSlot(e.target.value)}
-                  required
-                >
-                  {ALLOWED_TIME_SLOTS.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-                </select>
+                <div className="form-group">
+                  <label htmlFor="timeSlot">
+                    <Clock size={14} />
+                    Morning Time Slot
+                  </label>
+                  <select
+                    id="timeSlot"
+                    value={timeSlot}
+                    onChange={(e) => setTimeSlot(e.target.value)}
+                    required
+                  >
+                    {ALLOWED_TIME_SLOTS.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {slot}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="form-group">
                 <label>Visit Type</label>
-                <div className="radio-row">
-                  <label className="radio-option">
+                <div className="visit-grid">
+                  <label
+                    className={`visit-card ${visitType === 'in-person' ? 'selected' : ''}`}
+                  >
                     <input
                       type="radio"
                       name="visitType"
@@ -211,9 +280,16 @@ function BookAppointmentPage() {
                       checked={visitType === 'in-person'}
                       onChange={(e) => setVisitType(e.target.value)}
                     />
-                    In-Person (100%)
+                    <span className="visit-card-icon">
+                      <Building2 size={17} />
+                    </span>
+                    <span>
+                      <div className="visit-card-title">In-Person Visit</div>
+                      <div className="visit-card-sub">Standard clinic consultation</div>
+                    </span>
                   </label>
-                  <label className="radio-option">
+
+                  <label className={`visit-card ${visitType === 'video' ? 'selected' : ''}`}>
                     <input
                       type="radio"
                       name="visitType"
@@ -221,15 +297,28 @@ function BookAppointmentPage() {
                       checked={visitType === 'video'}
                       onChange={(e) => setVisitType(e.target.value)}
                     />
-                    Video (80%)
+                    <span className="visit-card-icon">
+                      <Video size={17} />
+                    </span>
+                    <span>
+                      <div className="visit-card-title">Video Consultation</div>
+                      <div className="visit-card-sub">Save 20% on consultation fee</div>
+                    </span>
                   </label>
                 </div>
               </div>
 
               <div className="fee-banner">
-                <span>Payable fee: ₹{payableFee !== null ? payableFee : '___'}</span>
-                {visitType === 'video' && selectedDoctor && (
-                  <small>20% video discount applied</small>
+                <div>
+                  <div style={{ fontSize: '0.78rem', opacity: 0.85 }}>Live Consultation Total</div>
+                  <div className="fee-amount">
+                    Payable fee: ₹{payableFee !== null ? payableFee : '___'}
+                  </div>
+                </div>
+                {visitType === 'video' && selectedDoctor ? (
+                  <span className="fee-discount-pill">20% Video Savings</span>
+                ) : (
+                  <IndianRupee size={22} style={{ opacity: 0.8 }} />
                 )}
               </div>
 
@@ -238,27 +327,50 @@ function BookAppointmentPage() {
                 className="btn btn-primary"
                 disabled={submitting || !selectedDoctor || !selectedDoctor.isAvailable}
               >
-                {submitting ? 'Booking...' : 'Confirm Appointment'}
+                {submitting ? (
+                  <>
+                    <Loader2 size={17} className="spin-icon" />
+                    Confirming Booking...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={17} />
+                    Confirm Appointment
+                  </>
+                )}
               </button>
             </form>
           )}
         </section>
 
         <aside className="panel">
-          <h2 style={{ marginBottom: '0.75rem', fontSize: '1.15rem' }}>
-            Clinic Doctor Directory
-          </h2>
+          <div className="panel-header">
+            <h2 className="panel-title">
+              <Stethoscope size={19} />
+              Clinic Doctor Directory
+            </h2>
+          </div>
+
           {doctorsLoading ? (
-            <div className="loading-box">Loading doctor directory…</div>
+            <div className="loading-box">
+              <Loader2 size={24} className="spin-icon" />
+              <span>Loading specialists…</span>
+            </div>
           ) : (
             <div className="doctor-list">
               {doctors.map((doc) => (
-                <div key={doc._id} className="doctor-item">
-                  <div>
-                    <strong>{doc.name}</strong>
-                    <div className="doctor-meta">
-                      {doc.specialization} · ₹{doc.consultationFee} (Video: ₹
-                      {Math.round(doc.consultationFee * 0.8)})
+                <div
+                  key={doc._id}
+                  className={`doctor-item ${doc._id === doctorId ? 'is-selected' : ''}`}
+                >
+                  <div className="doctor-profile">
+                    <span className="doctor-avatar">{getInitials(doc.name)}</span>
+                    <div>
+                      <div className="doctor-name">{doc.name}</div>
+                      <div className="doctor-meta">
+                        {doc.specialization} · In-person ₹{doc.consultationFee} · Video ₹
+                        {Math.round(doc.consultationFee * 0.8)}
+                      </div>
                     </div>
                   </div>
                   <span
