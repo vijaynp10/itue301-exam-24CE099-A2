@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const NodeCache = require('node-cache');
 const Doctor = require('../models/Doctor');
 const User = require('../models/User');
@@ -5,6 +6,9 @@ const User = require('../models/User');
 // Shared in-memory cache with 60-second TTL for GET /api/v1/doctors
 const doctorCache = new NodeCache({ stdTTL: 60 });
 const DOCTORS_CACHE_KEY = 'doctors:all';
+
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+const PHONE_REGEX = /^\d{10}$/;
 
 /**
  * GET /api/v1/doctors
@@ -56,10 +60,58 @@ const createDoctor = async (req, res, next) => {
       isAvailable = true,
     } = req.body;
 
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanSpec = typeof specialization === 'string' ? specialization.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
+    const numericFee = Number(consultationFee);
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Doctor name must be at least 2 characters.',
+      });
+    }
+
+    if (cleanSpec.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Specialization must be at least 2 characters.',
+      });
+    }
+
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid doctor email address.',
+      });
+    }
+
+    if (!PHONE_REGEX.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Doctor phone number must be exactly 10 digits.',
+      });
+    }
+
+    if (typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Initial password must be at least 6 characters.',
+      });
+    }
+
+    if (!Number.isFinite(numericFee) || numericFee < 100 || numericFee > 5000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Consultation fee must be a number between 100 and 5000.',
+      });
+    }
+
     const doctorUser = await User.create({
-      name,
-      email,
-      phone,
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
       password,
       role: 'doctor',
     });
@@ -67,9 +119,9 @@ const createDoctor = async (req, res, next) => {
 
     const doctor = await Doctor.create({
       userId: doctorUser._id,
-      name,
-      specialization,
-      consultationFee: Number(consultationFee),
+      name: cleanName,
+      specialization: cleanSpec,
+      consultationFee: numericFee,
       isAvailable: Boolean(isAvailable),
     });
 
@@ -104,6 +156,24 @@ const createDoctor = async (req, res, next) => {
 const toggleDoctorAvailability = async (req, res, next) => {
   try {
     const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid doctor ID format.',
+      });
+    }
+
+    if (
+      req.body?.isAvailable !== undefined &&
+      typeof req.body.isAvailable !== 'boolean'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'isAvailable must be a boolean value (true or false).',
+      });
+    }
+
     const doctor = await Doctor.findById(id);
 
     if (!doctor) {

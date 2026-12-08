@@ -60,6 +60,7 @@ function BookAppointmentPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [bookedAppointmentNo, setBookedAppointmentNo] = useState('');
 
   useEffect(() => {
@@ -110,10 +111,43 @@ function BookAppointmentPage() {
       : selectedDoctor.consultationFee
     : null;
 
+  const validateBookingForm = () => {
+    const errors = {};
+    const today = getTodayInputDate();
+
+    if (!doctorId || !selectedDoctor) {
+      errors.doctorId = 'Please select a doctor.';
+    } else if (!selectedDoctor.isAvailable) {
+      errors.doctorId = 'Selected doctor is currently unavailable.';
+    }
+
+    if (!date) {
+      errors.date = 'Please choose an appointment date.';
+    } else if (date < today) {
+      errors.date = 'Appointment date cannot be in the past.';
+    }
+
+    if (!ALLOWED_TIME_SLOTS.includes(timeSlot)) {
+      errors.timeSlot = 'Please select a valid morning time slot.';
+    }
+
+    if (!['in-person', 'video'].includes(visitType)) {
+      errors.visitType = 'Please choose a valid visit type.';
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError('');
     setBookedAppointmentNo('');
+
+    if (!validateBookingForm()) {
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -210,7 +244,7 @@ function BookAppointmentPage() {
               <span>{doctorsError}</span>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="form-stack">
+            <form onSubmit={handleSubmit} className="form-stack" noValidate>
               <div className="form-group">
                 <label htmlFor="doctor">
                   <Stethoscope size={14} />
@@ -218,8 +252,12 @@ function BookAppointmentPage() {
                 </label>
                 <select
                   id="doctor"
+                  className={fieldErrors.doctorId ? 'input-error' : ''}
                   value={doctorId}
-                  onChange={(e) => setDoctorId(e.target.value)}
+                  onChange={(e) => {
+                    setDoctorId(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, doctorId: '' }));
+                  }}
                   required
                 >
                   {doctors.map((doc) => (
@@ -229,6 +267,9 @@ function BookAppointmentPage() {
                     </option>
                   ))}
                 </select>
+                {fieldErrors.doctorId && (
+                  <span className="field-error">{fieldErrors.doctorId}</span>
+                )}
               </div>
 
               <div className="form-row-2">
@@ -240,11 +281,16 @@ function BookAppointmentPage() {
                   <input
                     id="date"
                     type="date"
+                    className={fieldErrors.date ? 'input-error' : ''}
                     min={getTodayInputDate()}
                     value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                    onChange={(e) => {
+                      setDate(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, date: '' }));
+                    }}
                     required
                   />
+                  {fieldErrors.date && <span className="field-error">{fieldErrors.date}</span>}
                 </div>
 
                 <div className="form-group">
@@ -254,8 +300,12 @@ function BookAppointmentPage() {
                   </label>
                   <select
                     id="timeSlot"
+                    className={fieldErrors.timeSlot ? 'input-error' : ''}
                     value={timeSlot}
-                    onChange={(e) => setTimeSlot(e.target.value)}
+                    onChange={(e) => {
+                      setTimeSlot(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, timeSlot: '' }));
+                    }}
                     required
                   >
                     {ALLOWED_TIME_SLOTS.map((slot) => (
@@ -264,6 +314,9 @@ function BookAppointmentPage() {
                       </option>
                     ))}
                   </select>
+                  {fieldErrors.timeSlot && (
+                    <span className="field-error">{fieldErrors.timeSlot}</span>
+                  )}
                 </div>
               </div>
 

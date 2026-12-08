@@ -58,6 +58,7 @@ function AdminPanel() {
   const [docPassword, setDocPassword] = useState('');
   const [docSpec, setDocSpec] = useState('');
   const [docFee, setDocFee] = useState('500');
+  const [docFormErrors, setDocFormErrors] = useState({});
   const [creatingDoctor, setCreatingDoctor] = useState(false);
 
   useEffect(() => {
@@ -141,10 +142,42 @@ function AdminPanel() {
     }
   };
 
+  const validateDoctorForm = () => {
+    const errors = {};
+    const feeValue = Number(docFee);
+
+    if (docName.trim().length < 2) {
+      errors.docName = 'Doctor name must be at least 2 characters.';
+    }
+    if (docSpec.trim().length < 2) {
+      errors.docSpec = 'Specialization must be at least 2 characters.';
+    }
+    if (!/^\S+@\S+\.\S+$/.test(docEmail.trim())) {
+      errors.docEmail = 'Please enter a valid email address.';
+    }
+    if (!/^\d{10}$/.test(docPhone.trim())) {
+      errors.docPhone = 'Phone number must be exactly 10 digits.';
+    }
+    if (docPassword.length < 6) {
+      errors.docPassword = 'Password must be at least 6 characters.';
+    }
+    if (!Number.isFinite(feeValue) || feeValue < 100 || feeValue > 5000) {
+      errors.docFee = 'Consultation fee must be between ₹100 and ₹5000.';
+    }
+
+    setDocFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleCreateDoctor = async (e) => {
     e.preventDefault();
     setFeedback('');
     setError('');
+
+    if (!validateDoctorForm()) {
+      return;
+    }
+
     setCreatingDoctor(true);
 
     try {
@@ -155,11 +188,11 @@ function AdminPanel() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          name: docName,
-          email: docEmail,
-          phone: docPhone,
+          name: docName.trim(),
+          email: docEmail.trim(),
+          phone: docPhone.trim(),
           password: docPassword,
-          specialization: docSpec,
+          specialization: docSpec.trim(),
           consultationFee: Number(docFee),
         }),
       });
@@ -299,7 +332,7 @@ function AdminPanel() {
             </h2>
           </div>
 
-          <form onSubmit={handleCreateDoctor} className="form-stack">
+          <form onSubmit={handleCreateDoctor} className="form-stack" noValidate>
             <div className="form-row-2">
               <div className="form-group">
                 <label htmlFor="docName">Doctor Name</label>
@@ -308,12 +341,19 @@ function AdminPanel() {
                   <input
                     id="docName"
                     type="text"
+                    className={docFormErrors.docName ? 'input-error' : ''}
                     value={docName}
-                    onChange={(e) => setDocName(e.target.value)}
+                    onChange={(e) => {
+                      setDocName(e.target.value);
+                      setDocFormErrors((p) => ({ ...p, docName: '' }));
+                    }}
                     placeholder="Dr. Neha Verma"
                     required
                   />
                 </div>
+                {docFormErrors.docName && (
+                  <span className="field-error">{docFormErrors.docName}</span>
+                )}
               </div>
 
               <div className="form-group">
@@ -321,11 +361,18 @@ function AdminPanel() {
                 <input
                   id="docSpec"
                   type="text"
+                  className={docFormErrors.docSpec ? 'input-error' : ''}
                   value={docSpec}
-                  onChange={(e) => setDocSpec(e.target.value)}
+                  onChange={(e) => {
+                    setDocSpec(e.target.value);
+                    setDocFormErrors((p) => ({ ...p, docSpec: '' }));
+                  }}
                   placeholder="Orthopedic"
                   required
                 />
+                {docFormErrors.docSpec && (
+                  <span className="field-error">{docFormErrors.docSpec}</span>
+                )}
               </div>
             </div>
 
@@ -337,12 +384,19 @@ function AdminPanel() {
                   <input
                     id="docEmail"
                     type="email"
+                    className={docFormErrors.docEmail ? 'input-error' : ''}
                     value={docEmail}
-                    onChange={(e) => setDocEmail(e.target.value)}
+                    onChange={(e) => {
+                      setDocEmail(e.target.value);
+                      setDocFormErrors((p) => ({ ...p, docEmail: '' }));
+                    }}
                     placeholder="neha@medislot.local"
                     required
                   />
                 </div>
+                {docFormErrors.docEmail && (
+                  <span className="field-error">{docFormErrors.docEmail}</span>
+                )}
               </div>
 
               <div className="form-group">
@@ -352,13 +406,20 @@ function AdminPanel() {
                   <input
                     id="docPhone"
                     type="tel"
-                    pattern="\d{10}"
+                    maxLength={10}
+                    className={docFormErrors.docPhone ? 'input-error' : ''}
                     value={docPhone}
-                    onChange={(e) => setDocPhone(e.target.value)}
+                    onChange={(e) => {
+                      setDocPhone(e.target.value.replace(/\D/g, ''));
+                      setDocFormErrors((p) => ({ ...p, docPhone: '' }));
+                    }}
                     placeholder="9876543219"
                     required
                   />
                 </div>
+                {docFormErrors.docPhone && (
+                  <span className="field-error">{docFormErrors.docPhone}</span>
+                )}
               </div>
             </div>
 
@@ -371,12 +432,19 @@ function AdminPanel() {
                     id="docPassword"
                     type="password"
                     minLength={6}
+                    className={docFormErrors.docPassword ? 'input-error' : ''}
                     value={docPassword}
-                    onChange={(e) => setDocPassword(e.target.value)}
+                    onChange={(e) => {
+                      setDocPassword(e.target.value);
+                      setDocFormErrors((p) => ({ ...p, docPassword: '' }));
+                    }}
                     placeholder="Minimum 6 characters"
                     required
                   />
                 </div>
+                {docFormErrors.docPassword && (
+                  <span className="field-error">{docFormErrors.docPassword}</span>
+                )}
               </div>
 
               <div className="form-group">
@@ -388,11 +456,18 @@ function AdminPanel() {
                     type="number"
                     min={100}
                     max={5000}
+                    className={docFormErrors.docFee ? 'input-error' : ''}
                     value={docFee}
-                    onChange={(e) => setDocFee(e.target.value)}
+                    onChange={(e) => {
+                      setDocFee(e.target.value);
+                      setDocFormErrors((p) => ({ ...p, docFee: '' }));
+                    }}
                     required
                   />
                 </div>
+                {docFormErrors.docFee && (
+                  <span className="field-error">{docFormErrors.docFee}</span>
+                )}
               </div>
             </div>
 

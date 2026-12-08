@@ -630,6 +630,18 @@ h4 {
   box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16);
 }
 
+.form-group input.input-error,
+.form-group select.input-error {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.field-error {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
 /* Visit Type Selector Cards */
 .visit-grid {
   display: grid;

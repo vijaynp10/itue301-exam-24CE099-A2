@@ -17,6 +17,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+const PHONE_REGEX = /^\d{10}$/;
 
 function LoginPage() {
   const { token, role, login } = useAuth();
@@ -27,6 +29,7 @@ function LoginPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -38,9 +41,44 @@ function LoginPage() {
     }
   }, [token, role, navigate]);
 
+  const validateAuthForm = () => {
+    const errors = {};
+
+    if (mode === 'register') {
+      if (name.trim().length < 2) {
+        errors.name = 'Full name must be at least 2 characters.';
+      }
+      if (!PHONE_REGEX.test(phone.trim())) {
+        errors.phone = 'Phone number must be exactly 10 digits.';
+      }
+    }
+
+    if (!EMAIL_REGEX.test(email.trim())) {
+      errors.email = 'Please enter a valid email address.';
+    }
+
+    if (password.length < 6) {
+      errors.password = 'Password must be at least 6 characters.';
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const clearFieldError = (field) => {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: '' }));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!validateAuthForm()) {
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -48,7 +86,9 @@ function LoginPage() {
         mode === 'login' ? `${API_URL}/api/v1/auth/login` : `${API_URL}/api/v1/auth/register`;
 
       const payload =
-        mode === 'login' ? { email, password } : { name, email, phone, password };
+        mode === 'login'
+          ? { email: email.trim(), password }
+          : { name: name.trim(), email: email.trim(), phone: phone.trim(), password };
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -143,6 +183,7 @@ function LoginPage() {
             onClick={() => {
               setMode('login');
               setError('');
+              setFieldErrors({});
             }}
           >
             <Lock size={15} />
@@ -154,6 +195,7 @@ function LoginPage() {
             onClick={() => {
               setMode('register');
               setError('');
+              setFieldErrors({});
             }}
           >
             <UserPlus size={15} />
@@ -168,7 +210,7 @@ function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="form-stack">
+        <form onSubmit={handleSubmit} className="form-stack" noValidate>
           {mode === 'register' && (
             <>
               <div className="form-group">
@@ -178,12 +220,17 @@ function LoginPage() {
                   <input
                     id="name"
                     type="text"
+                    className={fieldErrors.name ? 'input-error' : ''}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      clearFieldError('name');
+                    }}
                     placeholder="Enter your full name"
                     required
                   />
                 </div>
+                {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
               </div>
 
               <div className="form-group">
@@ -193,13 +240,18 @@ function LoginPage() {
                   <input
                     id="phone"
                     type="tel"
-                    pattern="\d{10}"
+                    maxLength={10}
+                    className={fieldErrors.phone ? 'input-error' : ''}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value.replace(/\D/g, ''));
+                      clearFieldError('phone');
+                    }}
                     placeholder="9876543210"
                     required
                   />
                 </div>
+                {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
               </div>
             </>
           )}
@@ -211,12 +263,17 @@ function LoginPage() {
               <input
                 id="email"
                 type="email"
+                className={fieldErrors.email ? 'input-error' : ''}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                }}
                 placeholder="name@example.com"
                 required
               />
             </div>
+            {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
           </div>
 
           <div className="form-group">
@@ -226,13 +283,18 @@ function LoginPage() {
               <input
                 id="password"
                 type="password"
+                className={fieldErrors.password ? 'input-error' : ''}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearFieldError('password');
+                }}
                 placeholder="Minimum 6 characters"
                 minLength={6}
                 required
               />
             </div>
+            {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
           </div>
 
           <button type="submit" className="btn btn-primary" disabled={loading}>
